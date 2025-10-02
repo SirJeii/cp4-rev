@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step-by-Step C# Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .quiz-option label {
+            transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+        }
+        .quiz-option input:checked + label {
+            background-color: #3b82f6; /* bg-blue-600 */
+            color: white;
+            border-color: #2563eb; /* border-blue-700 */
+        }
+        .quiz-option input:disabled + label {
+            cursor: not-allowed;
+        }
+        .correct-answer {
+            background-color: #dcfce7 !important; /* bg-green-100 */
+            border-color: #22c55e !important; /* border-green-500 */
+            color: #166534 !important; /* text-green-800 */
+        }
+        .incorrect-answer {
+            background-color: #fee2e2 !important; /* bg-red-100 */
+            border-color: #ef4444 !important; /* border-red-500 */
+            color: #991b1b !important; /* text-red-800 */
+        }
+        .explanation-box {
+             background-color: #f3f4f6; /* bg-gray-100 */
+             border-left: 4px solid #6b7280; /* border-gray-500 */
+             padding: 1rem;
+             margin-top: 1.5rem;
+             border-radius: 0 0.5rem 0.5rem 0;
+             animation: fadeIn 0.5s ease-in-out;
+        }
+        .model-answer {
+             background-color: #f3f4f6;
+             border-left: 4px solid #6b7280;
+             padding: 1rem;
+             margin-top: 1rem;
+             white-space: pre-wrap;
+             font-family: monospace;
+             border-radius: 0 0.5rem 0.5rem 0;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div id="appContainer" class="max-w-4xl w-full mx-auto">
+
+        <!-- Landing Page -->
+        <div id="landingPage" class="text-center bg-white p-8 sm:p-12 rounded-xl shadow-2xl">
+            <h1 class="text-3xl sm:text-5xl font-bold text-gray-900">C# Programming Quiz</h1>
+            <p class="text-lg text-gray-600 mt-4 max-w-2xl mx-auto">Ready to test your knowledge of C# fundamentals? This quiz will take you through 35 questions, one at a time.</p>
+            <button id="startBtn" class="mt-8 bg-blue-600 text-white font-bold text-lg py-3 px-10 rounded-lg shadow-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
+                Start Quiz
+            </button>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quizContainer" class="hidden">
+            <div id="quizHeader" class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">C# Quiz</h2>
+                <div class="text-md font-semibold" id="progressStatus">Question 1 / 35</div>
+            </div>
+            <div id="questionCard" class="bg-white p-6 sm:p-8 rounded-lg shadow-xl">
+                <!-- Question content is injected here -->
+            </div>
+            <div id="navigation" class="flex justify-end mt-6">
+                 <button id="nextBtn" class="bg-blue-600 text-white font-bold py-2 px-8 rounded-lg shadow-md hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">Next</button>
+            </div>
+        </div>
+        
+        <!-- Results Page -->
+        <div id="resultsPage" class="hidden text-center bg-white p-8 sm:p-12 rounded-xl shadow-2xl">
+            <h2 class="text-3xl sm:text-4xl font-bold mb-4 text-gray-900">Quiz Complete!</h2>
+            <p id="finalScore" class="text-2xl font-semibold text-gray-700 mb-2"></p>
+            <p class="text-lg text-gray-600 mb-8">Great job on completing the quiz. You can try again to improve your score!</p>
+            <button id="retryBtn" class="bg-gray-700 text-white font-bold py-3 px-10 rounded-lg hover:bg-gray-800 transition-colors duration-300 transform hover:scale-105">
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const landingPage = document.getElementById('landingPage');
+        const quizContainer = document.getElementById('quizContainer');
+        const resultsPage = document.getElementById('resultsPage');
+        const startBtn = document.getElementById('startBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const retryBtn = document.getElementById('retryBtn');
+        const questionCard = document.getElementById('questionCard');
+        const progressStatus = document.getElementById('progressStatus');
+        const finalScoreEl = document.getElementById('finalScore');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let questionsAnswered = new Array(35).fill(null);
+
+        // --- ENHANCED QUIZ DATA with Explanations ---
+        const quizData = [
+            { type: 'mc', question: "1. What is the foundation of the .NET Framework that manages code at execution time?", options: ["Class Library", "Common Language Runtime (CLR)", "Namespace", "Assembly"], answer: 1, explanation: "The Common Language Runtime (CLR) is the core virtual machine of the .NET Framework. It manages the execution of code, providing services like memory management, type safety, and exception handling." },
+            { type: 'mc', question: "2. Which of the following is NOT a valid variable name in C#?", options: ["_userAge", "total_score", "1stPlace", "UserName"], answer: 2, explanation: "In C#, variable names (identifiers) cannot start with a number. They must begin with a letter or an underscore." },
+            { type: 'mc', question: "3. Which data type is used for storing a single alphanumeric character?", options: ["string", "int", "char", "bool"], answer: 2, explanation: "The `char` data type is specifically designed to hold a single 16-bit Unicode character." },
+            { type: 'mc', question: "4. How do you start a multi-line comment in C#?", options: ["//", "/*", "<!--", "/**"], answer: 1, explanation: "A multi-line comment in C# starts with `/*` and ends with `*/`. Anything between these delimiters is ignored by the compiler." },
+            { type: 'mc', question: "5. What is the primary purpose of the `const` keyword?", options: ["To declare a variable that can be changed.", "To create a variable whose value cannot be modified after initialization.", "To declare a variable that is determined at runtime.", "To create an implicitly-typed variable."], answer: 1, explanation: "The `const` keyword declares a constant field or local variable. Its value is set at compile time and cannot be changed thereafter." },
+            { type: 'mc', question: "6. What is the result of the expression `10 % 3`?", options: ["3", "1", "0", "3.33"], answer: 1, explanation: "The modulus operator (`%`) computes the remainder of a division. 10 divided by 3 is 3 with a remainder of 1." },
+            { type: 'mc', question: "7. Which operator has the highest precedence in C#?", options: ["+", "=", "*", "()"], answer: 3, explanation: "Parentheses `()` have the highest precedence, used to explicitly control the order of operations in an expression." },
+            { type: 'mc', question: "8. If `x` is 5, what is the value of `x` after `x++` is executed?", options: ["4", "5", "6", "7"], answer: 2, explanation: "The postfix increment operator `x++` increases the value of `x` by one. So, 5 becomes 6." },
+            { type: 'mc', question: "9. Which statement executes a block of code only if a condition is `true`?", options: ["switch", "for", "if", "while"], answer: 2, explanation: "The `if` statement is the fundamental conditional statement that executes code based on whether a Boolean expression evaluates to true." },
+            { type: 'mc', question: "10. Which relational operator means 'not equal to'?", options: ["==", "<>", "!=", "!=="], answer: 2, explanation: "The `!=` operator is used to check if two values are not equal." },
+            { type: 'mc', question: "11. What is the purpose of the `else` clause in an `if-else` statement?", options: ["To execute code if the `if` condition is `true`.", "To provide an alternative block of code to execute if the `if` condition is `false`.", "To end the program.", "To test a second condition."], answer: 1, explanation: "The `else` clause provides a block of code that runs only when the preceding `if` (or `else if`) condition is false." },
+            { type: 'mc', question: "12. Which statement is best for testing a variable for equality against a list of values?", options: ["if-else-if", "for loop", "while loop", "switch"], answer: 3, explanation: "A `switch` statement provides a clean and efficient way to branch execution based on the value of a variable, comparing it against multiple `case` labels." },
+            { type: 'mc', question: "13. Which loop is guaranteed to execute at least once?", options: ["for", "while", "do-while", "foreach"], answer: 2, explanation: "The `do-while` loop checks its condition at the end of the loop's body, ensuring the body is always executed at least one time." },
+            { type: 'mc', question: "14. What does the `break` statement do inside a loop?", options: ["Skips the current iteration and continues with the next.", "Terminates the loop immediately.", "Restarts the loop from the beginning.", "Pauses the loop execution."], answer: 1, explanation: "The `break` statement immediately exits the innermost loop or `switch` statement it is in." },
+            { type: 'mc', question: "15. Which logical operator returns `true` only if both of its operands are `true`?", options: ["||", "&&", "!", "?:"], answer: 1, explanation: "The logical AND operator (`&&`) returns true if and only if both the left and right operands evaluate to true." },
+            { type: 'mc', question: "16. What is a collection of programming statements grouped together to perform a specific task called?", options: ["A variable", "A class", "A method", "An operator"], answer: 2, explanation: "A method (or function) is a block of code designed to perform a particular task. It promotes code reusability and organization." },
+            { type: 'mc', question: "17. Which of these is an advantage of using methods?", options: ["Code duplication", "Difficult testing", "Code reusability", "Isolated modifications that affect the whole program"], answer: 2, explanation: "Methods allow you to write code once and call it from multiple places, which is a key principle of code reusability." },
+            { type: 'mc', question: "18. When passing an argument 'by reference', which keyword is used?", options: ["out", "ref", "val", "pass"], answer: 1, explanation: "The `ref` keyword causes an argument to be passed by reference. This means any changes made to the parameter in the method will affect the original variable." },
+            { type: 'mc', question: "19. The ability to declare multiple methods with the same name but different parameters is known as:", options: ["Recursion", "Encapsulation", "Method Overloading", "Method Overriding"], answer: 2, explanation: "Method overloading allows multiple methods to have the same name as long as they have different parameter lists (either in number or type of parameters)." },
+            { type: 'mc', question: "20. A method that calls itself is known as a:", options: ["Constructor", "Recursive method", "Private method", "Static method"], answer: 1, explanation: "Recursion is a technique where a method calls itself to solve a problem by breaking it down into smaller, similar subproblems." },
+            { type: 'mc', question: "21. In Object-Oriented Programming, what is considered the 'blueprint' for an object?", options: ["A Method", "A Variable", "A Class", "A Property"], answer: 2, explanation: "A class is the template or blueprint from which objects are created. It defines the properties and methods that its objects will have." },
+            { type: 'mc', question: "22. Value types store their data in a memory location called the:", options: ["Heap", "Stack", "Queue", "Register"], answer: 1, explanation: "The stack is a region of memory used for static memory allocation. Value types (like int, bool, char) are stored directly on the stack, which is very efficient." },
+            { type: 'mc', question: "23. Reference types store a memory address on the stack, while the actual object data is stored on the:", options: ["Heap", "Stack", "ROM", "Hard Drive"], answer: 0, explanation: "The heap is used for dynamic memory allocation. When an object (a reference type) is created, its data is stored on the heap, and a reference (memory address) to that data is stored on the stack." },
+            { type: 'mc', question: "24. The principle of bundling data and methods within a class and controlling access from the outside is called:", options: ["Inheritance", "Polymorphism", "Abstraction", "Encapsulation"], answer: 3, explanation: "Encapsulation, or information hiding, involves bundling an object's data (fields) and methods together and restricting direct access to them from outside the class, usually through access modifiers like `private`." },
+            { type: 'mc', question: "25. Which access modifier makes a class member accessible only from within the same class?", options: ["public", "private", "protected", "internal"], answer: 1, explanation: "The `private` access modifier provides the highest level of restriction. A private member is only accessible within the body of the class in which it is declared." },
+            { type: 'mc', question: "26. What is a special method that is automatically called when an object of a class is created?", options: ["Destructor", "Constructor", "Getter", "Setter"], answer: 1, explanation: "A constructor is a special method used to initialize a new object. It has the same name as the class and is called when an instance of the class is created." },
+            { type: 'mc', question: "27. A class member that provides a flexible mechanism to read or write the value of a private field is a:", options: ["Method", "Variable", "Property", "Constant"], answer: 2, explanation: "Properties provide controlled access to an object's fields. They use `get` and `set` accessors to read and write the value of a backing private field." },
+            { type: 'mc', question: "28. The `get` and `set` special methods within a property are called:", options: ["Modifiers", "Constructors", "Accessors", "Declarators"], answer: 2, explanation: "The `get` and `set` blocks within a property are known as accessors. They define the logic for retrieving and assigning the property's value." },
+            { type: 'mc', question: "29. What does the postfix increment operator (`x++`) do?", options: ["Increments the value of `x`, then proceeds with the expression.", "Evaluates the expression, then performs the increment.", "Decrements the value of `x`.", "Multiplies the value of `x`."], answer: 1, explanation: "The postfix operator (`x++`) returns the original value of `x` *before* it increments the variable. The increment happens after the expression is evaluated." },
+            { type: 'mc', question: "30. In a `switch` statement, which case is executed if none of the other cases match?", options: ["else", "break", "default", "continue"], answer: 2, explanation: "The `default` case in a `switch` statement is optional and its code block is executed if the expression's value does not match any of the other `case` labels." },
+            { type: 'code', question: '31. **For Loop:** Write a `for` loop that prints the numbers from 1 to 10 to the console.', answer: `for (int i = 1; i <= 10; i++)\n{\n    Console.WriteLine(i);\n}` },
+            { type: 'code', question: '32. **Method Declaration:** Declare a method named `CalculateSum` that takes two integer parameters (`num1`, `num2`) and returns their sum.', answer: `public int CalculateSum(int num1, int num2)\n{\n    return num1 + num2;\n}` },
+            { type: 'code', question: '33. **If-Else Statement:** Write an `if-else` statement that checks if an integer variable `score` is greater than or equal to 75. If it is, print "Passed"; otherwise, print "Failed".', answer: `int score = 80; // Example value\nif (score >= 75)\n{\n    Console.WriteLine("Passed");\n}\nelse\n{\n    Console.WriteLine("Failed");\n}` },
+            { type: 'code', question: '34. **Class and Object:** Define a simple class named `Car` with one public string property called `Color`. Then, create an instance (object) of the `Car` class and set its `Color` property to "Blue".', answer: `public class Car\n{\n    public string Color { get; set; } \n}\n\n// Creating an instance\nCar myCar = new Car();\nmyCar.Color = "Blue";` },
+            { type: 'code', question: '35. **Method Call:** Assuming the `CalculateSum` method exists, write the code to call it with the values 5 and 7, and store the result in a variable named `result`.', answer: `int result = CalculateSum(5, 7);` }
+        ];
+
+        function renderQuestion() {
+            const item = quizData[currentQuestionIndex];
+            progressStatus.textContent = `Question ${currentQuestionIndex + 1} / ${quizData.length}`;
+            let content = `<p class="text-lg font-semibold mb-5">${item.question}</p>`;
+
+            if (item.type === 'mc') {
+                content += '<div class="space-y-3">';
+                item.options.forEach((option, optionIndex) => {
+                    content += `
+                        <div class="quiz-option">
+                            <input type="radio" id="q${currentQuestionIndex}o${optionIndex}" name="q${currentQuestionIndex}" value="${optionIndex}" class="hidden">
+                            <label for="q${currentQuestionIndex}o${optionIndex}" class="block w-full p-3 border-2 border-gray-300 rounded-lg cursor-pointer hover:bg-gray-100">
+                               ${option}
+                            </label>
+                        </div>
+                    `;
+                });
+                content += '</div>';
+            } else { // Code practice
+                content += `
+                    <div>
+                        <textarea id="q${currentQuestionIndex}" class="w-full h-40 p-3 border-2 border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500" placeholder="Write your C# code here..."></textarea>
+                    </div>`;
+            }
+            questionCard.innerHTML = content;
+            nextBtn.disabled = true; // Disable until an answer is selected for MCQs
+
+            if (item.type === 'mc') {
+                document.querySelectorAll(`input[name="q${currentQuestionIndex}"]`).forEach(radio => {
+                    radio.addEventListener('change', () => {
+                         nextBtn.disabled = false;
+                    });
+                });
+            } else {
+                 nextBtn.disabled = false;
+            }
+        }
+        
+        function checkAnswer() {
+            const item = quizData[currentQuestionIndex];
+            const isAnswered = questionsAnswered[currentQuestionIndex] !== null;
+            if(isAnswered) return; // Don't re-check if already answered
+
+            if (item.type === 'mc') {
+                const selectedOption = document.querySelector(`input[name="q${currentQuestionIndex}"]:checked`);
+                if (!selectedOption) return; // Should not happen as button is disabled
+
+                const userAnswer = parseInt(selectedOption.value);
+                const isCorrect = userAnswer === item.answer;
+                questionsAnswered[currentQuestionIndex] = isCorrect;
+                
+                if (isCorrect) {
+                    score++;
+                }
+
+                // Visual feedback
+                const options = document.querySelectorAll(`.quiz-option label`);
+                options[item.answer].classList.add('correct-answer');
+                if (!isCorrect) {
+                    options[userAnswer].classList.add('incorrect-answer');
+                }
+                
+                // Show explanation
+                const explanation = document.createElement('div');
+                explanation.className = 'explanation-box';
+                explanation.innerHTML = `<p class="font-semibold">Explanation:</p><p>${item.explanation}</p>`;
+                questionCard.appendChild(explanation);
+            } else {
+                // For coding questions, just mark as "answered" and show model answer
+                questionsAnswered[currentQuestionIndex] = true; 
+                const modelAnswerDiv = document.createElement('div');
+                modelAnswerDiv.innerHTML = `
+                    <h4 class="font-semibold text-gray-700 mt-4">Model Answer:</h4>
+                    <pre class="model-answer">${item.answer}</pre>
+                `;
+                questionCard.appendChild(modelAnswerDiv);
+                document.getElementById(`q${currentQuestionIndex}`).disabled = true;
+            }
+            
+            // Disable all inputs for the current question
+            document.querySelectorAll(`input[name="q${currentQuestionIndex}"]`).forEach(radio => radio.disabled = true);
+        }
+
+        function handleNextClick() {
+            checkAnswer();
+
+            // Change button text to indicate progression
+            nextBtn.textContent = 'Continue';
+
+            const continueHandler = () => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    renderQuestion();
+                    nextBtn.textContent = 'Next';
+                    nextBtn.removeEventListener('click', continueHandler);
+                    nextBtn.addEventListener('click', handleNextClick);
+                } else {
+                    showResults();
+                }
+            }
+
+            nextBtn.removeEventListener('click', handleNextClick); // Remove old listener
+            nextBtn.addEventListener('click', continueHandler);
+
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.textContent = 'Finish Quiz';
+            }
+        }
+
+        function showResults() {
+            const mcCount = quizData.filter(q => q.type === 'mc').length;
+            quizContainer.classList.add('hidden');
+            resultsPage.classList.remove('hidden');
+            finalScoreEl.textContent = `You scored ${score} out of ${mcCount} on the multiple choice questions.`;
+        }
+
+        function resetQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            questionsAnswered.fill(null);
+            resultsPage.classList.add('hidden');
+            landingPage.classList.remove('hidden');
+            nextBtn.textContent = 'Next';
+            nextBtn.removeEventListener('click', handleNextClick); // Clean up listeners
+            nextBtn.addEventListener('click', handleNextClick);
+        }
+
+        startBtn.addEventListener('click', () => {
+            landingPage.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            renderQuestion();
+        });
+
+        nextBtn.addEventListener('click', handleNextClick);
+        retryBtn.addEventListener('click', resetQuiz);
+
+    </script>
+</body>
+</html>
+
